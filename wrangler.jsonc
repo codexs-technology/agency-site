@@ -28,7 +28,8 @@
       "vars": {
         "ENVIRONMENT": "production",
         "PUBLIC_SITE_URL": "https://codesboxs.com",
-        "PAYMENTS_ENABLED": "false",
+        "PAYMENTS_ENABLED": "true",
+        "TURNSTILE_SITE_KEY": "0x4AAAAAAFho-hJDmDIvxfwO",
         "PAYMEGATE_MODE": "live",
         "PAYMEGATE_API_BASE_URL": "https://api.codesboxs.com/v1",
         "PAYMEGATE_CHECKOUT_ORIGIN": "https://pay.codesboxs.com",
