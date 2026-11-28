@@ -1347,6 +1347,11 @@ describe("Owner verification order (restricted, capped, private)", () => {
       },
     });
     expect(json.checkoutUrl).toMatch(/^https:\/\/pay\.codesboxs\.com\/pay\//);
+    // merchantId comes from the authenticated GET /orders/{orderUUID}.
+    expect(json.merchantId).toBe("merchant_codesboxs");
+    expect(json.merchantCheck).toBe(
+      env.PAYMEGATE_MERCHANT_ID ? "match" : "not_configured",
+    );
     expect(ctx.row("SELECT purpose,amount_minor,status FROM orders")).toEqual({
       purpose: "verification",
       amount_minor: 100,
@@ -1394,6 +1399,20 @@ describe("Owner verification order (restricted, capped, private)", () => {
         "SELECT count(*) AS n FROM orders WHERE purpose='verification'",
       ),
     ).toBe(2);
+  });
+  it("reports a merchant mismatch on the reused order without creating another", async () => {
+    const verify = adminApp();
+    expect((await verify({ amount: "2.00" })).status).toBe(201);
+    env.PAYMEGATE_MERCHANT_ID = "merchant_someone_else";
+    const again = (await (await verify({ amount: "2.00" })).json()) as Record<
+      string,
+      string
+    >;
+    expect(again).toMatchObject({
+      merchantId: "merchant_codesboxs",
+      merchantCheck: "mismatch",
+    });
+    expect(pmg.calls.filter((c) => c.method === "POST")).toHaveLength(1);
   });
   it("records other authenticated event types as ignored, never applied", async () => {
     const raw = JSON.stringify({ id: randomUUID(), type: "payment.created" });

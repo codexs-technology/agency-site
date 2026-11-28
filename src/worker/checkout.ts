@@ -352,7 +352,7 @@ export async function createVerificationCheckout(c: Context<AppEnv>) {
     if (!order)
       return c.json({ error: "Verification order could not be created." }, 409);
   }
-  return providerCheckout(
+  const res = await providerCheckout(
     c,
     config,
     order,
@@ -360,6 +360,49 @@ export async function createVerificationCheckout(c: Context<AppEnv>) {
     null,
     "CodesBoxs payment verification (owner test order)",
   );
+  if (res.status !== 201) return res;
+  return c.json(
+    {
+      ...((await res.json()) as Record<string, unknown>),
+      ...(await verificationMerchant(db, config, order.id)),
+    },
+    201,
+  );
+}
+
+/**
+ * Admin-only: reads merchantId from the authenticated GET /orders/{orderUUID} of the
+ * verification order and compares it with PAYMEGATE_MERCHANT_ID. Read-only; never
+ * returned by customer checkout.
+ */
+async function verificationMerchant(
+  db: D1Database,
+  config: PayMeGateConfig,
+  orderId: string,
+) {
+  const attempt = await latestAttempt(db, orderId);
+  if (!attempt?.provider_reference)
+    return { merchantId: null, merchantCheck: "unavailable" };
+  try {
+    // Unenforced read so a mismatching value can still be reported to the owner.
+    const providerOrder = await getProviderOrder(
+      { ...config, merchantId: "" },
+      attempt.provider_reference,
+    );
+    const merchantId = providerOrder.merchantId || null;
+    return {
+      merchantId,
+      merchantCheck: !merchantId
+        ? "not_returned"
+        : !config.merchantId
+          ? "not_configured"
+          : merchantId === config.merchantId
+            ? "match"
+            : "mismatch",
+    };
+  } catch {
+    return { merchantId: null, merchantCheck: "unavailable" };
+  }
 }
 
 type CheckoutOrder = {

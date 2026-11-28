@@ -2,6 +2,80 @@ import { useEffect, useState } from "react";
 import { request } from "./forms";
 
 type Row = Record<string, unknown>;
+type Verification = {
+  orderId: string;
+  checkoutUrl: string;
+  merchantId: string | null;
+  merchantCheck: string;
+};
+const trustedCheckout = /^https:\/\/pay\.codesboxs\.com\/pay\/[0-9a-f-]{36}$/;
+
+/** Owner-only US$2.00 live verification order. The server reuses any open one. */
+function VerificationCheckout({ csrf }: { csrf: string }) {
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [result, setResult] = useState<Verification | null>(null);
+  const create = async () => {
+    if (
+      !window.confirm(
+        "Create (or reuse) one private US$2.00 LIVE verification checkout? Nothing is charged unless you complete payment.",
+      )
+    )
+      return;
+    setBusy(true);
+    setError("");
+    try {
+      const data = (await request(
+        "/api/admin/payments/verification",
+        { amount: "2.00" },
+        "POST",
+        csrf,
+      )) as Verification;
+      if (!trustedCheckout.test(String(data.checkoutUrl)))
+        throw new Error("Untrusted checkout link was rejected.");
+      setResult({
+        orderId: String(data.orderId),
+        checkoutUrl: data.checkoutUrl,
+        merchantId: data.merchantId ?? null,
+        merchantCheck: String(data.merchantCheck || "unavailable"),
+      });
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="form-panel">
+      <button className="button" disabled={busy} onClick={create}>
+        {busy ? "Preparing…" : "Create $2 Live Verification Checkout"}
+      </button>
+      {error && <p role="alert">{error}</p>}
+      {result && (
+        <dl>
+          <dt>Order</dt>
+          <dd>{result.orderId}</dd>
+          <dt>Hosted checkout (live — opening it does not charge)</dt>
+          <dd>
+            <a
+              href={result.checkoutUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              referrerPolicy="no-referrer"
+            >
+              {result.checkoutUrl}
+            </a>
+          </dd>
+          <dt>Merchant ID (authenticated order response)</dt>
+          <dd>
+            {result.merchantId ?? "not available"} ({result.merchantCheck})
+          </dd>
+        </dl>
+      )}
+    </div>
+  );
+}
+
 export function CommercialAdmin({
   entity,
   csrf,
@@ -55,6 +129,7 @@ export function CommercialAdmin({
           operational.
         </p>
       )}
+      {entity === "orders" && <VerificationCheckout csrf={csrf} />}
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
       <label className="field">
