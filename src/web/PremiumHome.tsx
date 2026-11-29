@@ -960,6 +960,7 @@ export function PremiumFooter({ data }: { data: SiteData }) {
         <span>
           © {new Date().getUTCFullYear()} {business.name}. All rights reserved.
         </span>
+        <span className="cryptomus-verification">k8R2-pL9m-vQ</span>
         <a href="/privacy-policy">Privacy & data choices</a>
         <a href="#main">Back to top ↑</a>
       </div>
