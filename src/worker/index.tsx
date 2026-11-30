@@ -141,6 +141,9 @@ app.get("*", async (c) => {
     "/admin/audit-logs",
   ];
   const path = adminRoutes.includes(requestedPath) ? "/admin" : requestedPath;
+  // Apple Pay domain verification (Whop): serve this one static file verbatim.
+  if (path === "/.well-known/apple-developer-merchantid-domain-association")
+    return c.env.ASSETS.fetch(c.req.raw);
   if (
     path.startsWith("/assets/") ||
     path.startsWith("/images/") ||
