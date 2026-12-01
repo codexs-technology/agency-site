@@ -33,21 +33,9 @@ import {
 } from "./paymegate";
 import type { PaymentEvent } from "./payment-lifecycle";
 import { digest, randomToken, rateLimit, verifyTurnstile } from "./security";
+import { checkoutSchema, checkoutTermsVersion } from "../shared/checkout";
 
-export const checkoutSchema = z
-  .object({
-    cartId: z.string().regex(/^[a-f0-9]{64}$/),
-    cartKey: z.string().regex(/^[a-f0-9]{64}$/),
-    name: z.string().trim().min(2).max(100),
-    email: z
-      .email()
-      .max(254)
-      .transform((s) => s.toLowerCase()),
-    consent: z.literal(true),
-    turnstileToken: z.string().max(2048),
-    website: z.string().max(200).default(""),
-  })
-  .strict();
+export { checkoutSchema };
 
 type OrderRow = {
   id: string;
@@ -113,7 +101,10 @@ export async function createCheckout(c: Context<AppEnv>) {
   const parsed = checkoutSchema.safeParse(await c.req.json());
   if (!parsed.success)
     return c.json(
-      { error: "Check the required name, email and consent fields" },
+      {
+        error:
+          "Check your name, email, billing address and acceptance of the terms.",
+      },
       400,
     );
   const d = parsed.data;
@@ -186,7 +177,7 @@ export async function createCheckout(c: Context<AppEnv>) {
       await db.batch([
         db
           .prepare(
-            "INSERT INTO orders(id,package_id,customer_email,amount_minor,currency,status,idempotency_key,provider,access_hash,cart_id,mode,customer_name,items_json) VALUES(?,?,?,?,?,'pending',?,?,?,?,?,?,?)",
+            "INSERT INTO orders(id,package_id,customer_email,amount_minor,currency,status,idempotency_key,provider,access_hash,cart_id,mode,customer_name,items_json,billing_json,customer_notes,terms_version) VALUES(?,?,?,?,?,'pending',?,?,?,?,?,?,?,?,?,?)",
           )
           .bind(
             id,
@@ -201,6 +192,9 @@ export async function createCheckout(c: Context<AppEnv>) {
             config.mode,
             d.name,
             JSON.stringify(current),
+            JSON.stringify({ company: d.company, ...d.billing }),
+            d.requirements,
+            checkoutTermsVersion,
           ),
         db
           .prepare(

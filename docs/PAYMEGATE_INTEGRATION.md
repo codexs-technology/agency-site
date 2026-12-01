@@ -167,6 +167,11 @@ ask PayMeGate how sandbox settlement is represented; do not relax the check.
 2. Sandbox matrix passes on the recreated preview.
 3. Back up D1: `npx wrangler d1 export agency-site-db --env production --remote --output backups/before-0012.sql`.
 4. Apply `0012_paymegate_integration.sql` (additive): `npx wrangler d1 migrations apply agency-site-db --env production --remote`.
+   **Checkout billing release (2026-12-01):** back up first, then the same command
+   applies `0013_checkout_billing.sql` (additive `orders.billing_json`,
+   `customer_notes`, `terms_version`; sets the owner-approved delivery estimates and
+   fixed-price disclosures on `starter`/`business`/`enterprise`; prices unchanged).
+   Apply it **before** deploying the new code: the new checkout writes those columns.
 5. Set Pages and Worker production variables with `PAYMENTS_ENABLED=false`, then secrets.
 6. Merge to `feature/codesboxs-premium-production` (Pages auto-deploys) and deploy
    the Worker via `.github/workflows/deploy.yml`.

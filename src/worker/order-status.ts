@@ -23,7 +23,7 @@ export async function onlineOrderStatus(
 ) {
   const row = await db
     .prepare(
-      "SELECT o.id,o.status,o.created_at,o.purpose,f.state AS fulfillment FROM orders o LEFT JOIN service_fulfillments f ON f.order_id=o.id WHERE o.id=? AND o.access_hash=?",
+      "SELECT o.id,o.status,o.created_at,o.purpose,o.amount_minor,o.currency,o.items_json,f.state AS fulfillment FROM orders o LEFT JOIN service_fulfillments f ON f.order_id=o.id WHERE o.id=? AND o.access_hash=?",
     )
     .bind(id, await digest(accessKey))
     .first<{
@@ -31,10 +31,14 @@ export async function onlineOrderStatus(
       status: string;
       created_at: string;
       purpose: string;
+      amount_minor: number;
+      currency: string;
+      items_json: string | null;
       fulfillment: string | null;
     }>();
   if (!row) return null;
   const paid = ["paid", "partially_refunded", "refunded"].includes(row.status);
+  const items = orderItemTitles(row.items_json);
   return {
     id: row.id,
     status: row.status,
@@ -44,6 +48,9 @@ export async function onlineOrderStatus(
         : "online_payment",
     created_at: row.created_at,
     paid,
+    amount_minor: row.amount_minor,
+    currency: row.currency,
+    items,
     fulfillment: row.fulfillment,
     message:
       row.purpose === "verification" && row.status === "paid"
@@ -52,4 +59,15 @@ export async function onlineOrderStatus(
           ? "Paid — under review"
           : labels[row.status] || "Status unavailable",
   };
+}
+
+function orderItemTitles(json: string | null): string[] {
+  try {
+    const parsed = JSON.parse(json || "[]") as { title?: unknown }[];
+    return parsed
+      .map((item) => (typeof item.title === "string" ? item.title : ""))
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
 }

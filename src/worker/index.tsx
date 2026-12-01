@@ -13,6 +13,7 @@ import { api } from "./api";
 import { isLocal, randomToken } from "./security";
 import { processOutbox } from "./email";
 import { payMeGateWebhook, reconcilePayMeGate } from "./checkout";
+import { paymentReadiness } from "./payments";
 import { bodyLimit } from "hono/body-limit";
 import type { AppEnv, Env } from "./types";
 import { portfolioConcepts, mergeEditorial } from "../shared/portfolio";
@@ -215,6 +216,7 @@ app.get("*", async (c) => {
           ).all<Record<string, unknown>>()
         ).results
       : [],
+    paymentsEnabled: !!c.env.DB && paymentReadiness(c.env).enabled,
     testimonials: c.env.DB
       ? (
           await c.env.DB.prepare(

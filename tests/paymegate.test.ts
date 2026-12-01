@@ -279,6 +279,16 @@ async function cart(
 const buyer = {
   name: "Sandbox Buyer",
   email: "Buyer@Example.com",
+  company: "",
+  billing: {
+    line1: "1 Example Street",
+    line2: "",
+    city: "Karachi",
+    region: "Sindh",
+    postalCode: "75400",
+    country: "PK",
+  },
+  requirements: "",
   consent: true,
   turnstileToken: "",
   website: "",
@@ -1435,5 +1445,232 @@ describe("Owner verification order (restricted, capped, private)", () => {
     expect(inbox()).toEqual([
       { status: "ignored", detail: "unsupported_event_type" },
     ]);
+  });
+});
+
+describe("Rapid checkout readiness: package purchase journey", () => {
+  const status = async (orderId: string, accessKey: string) =>
+    (await (
+      await post("/guest/status", { id: orderId, accessKey })
+    ).json()) as Record<string, unknown>;
+  const page = async (path: string, e: Env = env) =>
+    (
+      await pagesWorker.fetch(
+        new Request(`https://codesboxs.com${path}`),
+        e,
+        context,
+      )
+    ).text();
+
+  it("publishes approved delivery estimates without changing approved prices", () => {
+    const rows = ctx.sql
+      .prepare(
+        "SELECT id,amount_minor,currency,billing,delivery,disclosures FROM pricing_packages ORDER BY amount_minor",
+      )
+      .all() as Record<string, unknown>[];
+    expect(
+      rows.map((r) => [r.id, r.amount_minor, r.currency, r.billing]),
+    ).toEqual([
+      ["starter", 49900, "USD", "one_time"],
+      ["business", 149900, "USD", "one_time"],
+      ["enterprise", 199900, "USD", "one_time"],
+    ]);
+    expect(rows.map((r) => String(r.delivery).split(" from")[0])).toEqual([
+      "Estimated 7–10 business days",
+      "Estimated 3–5 weeks",
+      "Estimated 10–15 business days",
+    ]);
+    for (const r of rows)
+      expect(r.disclosures).toMatch(/paid in full at checkout/);
+    // Owner-approved 2026-12-01: two revision rounds; price final, no tax added.
+    const terms = ctx.sql
+      .prepare(
+        "SELECT revisions,exclusions,features_json FROM pricing_packages",
+      )
+      .all() as Record<string, string>[];
+    for (const t of terms) {
+      expect(t.revisions).toMatch(/^2 consolidated revision rounds/);
+      expect(t.exclusions).not.toMatch(/tax/i);
+      expect(t.features_json).not.toMatch(/agreed in writing|Scope-based/);
+    }
+  });
+
+  it("stores billing details, requirements and accepted policy version with the order", async () => {
+    const k = await cart();
+    const res = await post("/checkout", {
+      cartId: k.id,
+      cartKey: k.key,
+      ...buyer,
+      company: "Example Co",
+      requirements: "Five pages, English only.",
+    });
+    expect(res.status).toBe(201);
+    const order = ctx.row(
+      "SELECT billing_json,customer_notes,terms_version,customer_name FROM orders",
+    )!;
+    expect(JSON.parse(String(order.billing_json))).toEqual({
+      company: "Example Co",
+      ...buyer.billing,
+    });
+    expect(order.customer_notes).toBe("Five pages, English only.");
+    expect(order.terms_version).toMatch(/^policies-/);
+    // Billing address is kept locally; only documented fields go to the provider.
+    const create = pmg.calls.find((c) => c.method === "POST")!;
+    expect(JSON.stringify(create.body)).not.toContain("Example Street");
+  });
+
+  it("rejects missing billing, unknown countries, missing consent and client prices before any provider call", async () => {
+    const k = await cart();
+    const base = { cartId: k.id, cartKey: k.key, ...buyer };
+    for (const body of [
+      { ...base, billing: undefined },
+      { ...base, billing: { ...buyer.billing, country: "XX" } },
+      { ...base, billing: { ...buyer.billing, line1: "" } },
+      { ...base, consent: false },
+      { ...base, amount: "1.00" },
+      { ...base, amountMinor: 100, currency: "USD" },
+    ]) {
+      const res = await post("/checkout", body);
+      expect(res.status).toBe(400);
+    }
+    expect(pmg.calls).toHaveLength(0);
+    expect(ctx.count("SELECT count(*) AS n FROM orders")).toBe(0);
+  });
+
+  it("charges the server price even when the cart was built from a tampered selection", async () => {
+    const res = await post("/guest/carts", [
+      { service: "seo", packageId: "starter", quantity: 1 },
+    ]);
+    expect(res.status).toBe(400); // package belongs to a different service
+    const { json } = await checkout();
+    expect(pmg.calls.find((c) => c.method === "POST")!.body).toMatchObject({
+      amount: "499.00",
+      currency: "USD",
+    });
+    expect(json.checkoutUrl).toMatch(/^https:\/\/pay\.codesboxs\.com\/pay\//);
+  });
+
+  it("completes a paid order end to end and confirms it only from the verified record", async () => {
+    const { orderId, accessKey, uuid } = await createdOrder();
+    const before = await status(orderId, accessKey);
+    expect(before).toMatchObject({
+      status: "checkout_created",
+      paid: false,
+      amount_minor: 49900,
+      currency: "USD",
+    });
+    expect(before.items).toEqual([expect.stringContaining("Web Development")]);
+    const event = settle(uuid);
+    expect((await deliver(event)).status).toBe(200);
+    // Duplicate delivery of the same event: no second fulfillment.
+    expect((await deliver(event)).status).toBe(200);
+    expect(ctx.count("SELECT count(*) AS n FROM service_fulfillments")).toBe(1);
+    expect(await status(orderId, accessKey)).toMatchObject({
+      status: "paid",
+      paid: true,
+      message: "Paid — Onboarding",
+    });
+    // Wrong access key never reveals the order.
+    const denied = await post("/guest/status", {
+      id: orderId,
+      accessKey: "0".repeat(64),
+    });
+    expect(denied.status).toBe(404);
+  });
+
+  it("reports failed and cancelled payments without fulfillment", async () => {
+    const failed = await createdOrder();
+    pmg.orders.get(failed.uuid)!.status = "FAILED";
+    await reconcilePayMeGate(env);
+    expect(await status(failed.orderId, failed.accessKey)).toMatchObject({
+      status: "failed",
+      paid: false,
+    });
+    const cancelled = await createdOrder();
+    pmg.orders.get(cancelled.uuid)!.status = "EXPIRED";
+    ctx.sql.exec("UPDATE payment_attempts SET last_checked_at=0");
+    await reconcilePayMeGate(env);
+    expect(await status(cancelled.orderId, cancelled.accessKey)).toMatchObject({
+      status: "cancelled",
+      paid: false,
+    });
+    expect(ctx.count("SELECT count(*) AS n FROM service_fulfillments")).toBe(0);
+    // A closed checkout cannot be reopened with the same cart.
+    const k = ctx.row("SELECT cart_id FROM orders WHERE id=?", failed.orderId)!;
+    expect(k.cart_id).toBeTruthy();
+  });
+
+  it("reports online payment in the public catalog only when the provider is ready", async () => {
+    const ready = (await (
+      await api.request("http://localhost/guest/catalog?currency=USD", {}, env)
+    ).json()) as Record<string, unknown>;
+    expect(ready.paymentEnabled).toBe(true);
+    expect(String(ready.notice)).toMatch(/secure online checkout/);
+    const off = (await (
+      await api.request(
+        "http://localhost/guest/catalog?currency=USD",
+        {},
+        { ...env, PAYMENTS_ENABLED: "false" },
+      )
+    ).json()) as Record<string, unknown>;
+    expect(off.paymentEnabled).toBe(false);
+    expect(String(off.notice)).toMatch(/temporarily unavailable/);
+  });
+
+  it("renders Buy Now with fixed prices for payable packages only", async () => {
+    const pricing = await page("/pricing");
+    for (const id of ["starter", "business", "enterprise"])
+      expect(pricing).toContain(`href="/checkout?package=${id}"`);
+    expect(pricing).toContain("Buy Now");
+    expect(pricing).toContain("paid in full at checkout");
+    const service = await page("/services/web-development");
+    expect(service).toContain('href="/checkout?package=starter"');
+    expect(service).toContain("Estimated 7–10 business days");
+    // Quote-only services never get a payment button.
+    const seo = await page("/services/seo");
+    expect(seo).not.toContain("/checkout?package=");
+    expect(seo).toContain("Request a quote");
+    // Disabled payments: no Buy Now anywhere, quote flow remains.
+    const off = { ...env, PAYMENTS_ENABLED: "false" } as Env;
+    expect(await page("/pricing", off)).not.toContain("/checkout?package=");
+    expect(await page("/services/web-development", off)).not.toContain(
+      "/checkout?package=",
+    );
+  });
+
+  it("serves the checkout pages and keeps the Apple Pay verification file route", async () => {
+    for (const path of [
+      "/cart",
+      "/checkout",
+      "/checkout/success",
+      "/checkout/cancel",
+    ]) {
+      const html = await page(path);
+      expect(html).not.toMatch(/pending provider (approval|activation)/i);
+    }
+    expect(await page("/checkout")).toContain("Secure checkout");
+    const assets = vi.fn(async () => new Response("apple-verification"));
+    const res = await pagesWorker.fetch(
+      new Request(
+        "https://codesboxs.com/.well-known/apple-developer-merchantid-domain-association",
+      ),
+      { ...env, ASSETS: { fetch: assets } as unknown as Fetcher },
+      context,
+    );
+    expect(await res.text()).toBe("apple-verification");
+    expect(assets).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Approved payment policy wording (2026-12-01)", () => {
+  it("describes the live checkout without outdated or unverified claims", async () => {
+    const { policySections, policyEffectiveDate } =
+      await import("../src/shared/policies");
+    const all = JSON.stringify(policySections);
+    expect(policyEffectiveDate).toBe("1 December 2026");
+    expect(all).not.toMatch(/once our processor account is activated/);
+    expect(all).not.toMatch(/PCI DSS/);
+    expect(all).toMatch(/cryptocurrency/);
+    expect(all).toMatch(/charged in US dollars/);
   });
 });

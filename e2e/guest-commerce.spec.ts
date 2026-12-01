@@ -25,7 +25,7 @@ test("capture actual local application evidence with synthetic data only", async
     .first()
     .selectOption("EUR");
   const currencySection = page
-    .getByRole("heading", { name: "Service packages and display currency" })
+    .getByRole("heading", { name: "All services and packages" })
     .locator("..");
   await currencySection.scrollIntoViewIfNeeded();
   await currencySection.screenshot({
@@ -60,17 +60,14 @@ test("guest quote flow persists once, stays unpaid and protects private status",
   request,
 }) => {
   await page.goto("/services/web-development");
-  await page.getByRole("button", { name: "Add to quote cart" }).click();
+  await page.getByRole("button", { name: "Request a quote" }).click();
   await expect(page).toHaveURL(/\/cart$/);
-  await page.getByRole("link", { name: "Continue as guest" }).click();
-  await page
-    .getByRole("button", { name: "Review server-validated selection" })
-    .click();
+  await page.getByRole("link", { name: "Continue", exact: true }).click();
   await page.getByLabel("Full name").fill("Synthetic QA Customer");
   await page
     .getByLabel("Email", { exact: true })
     .fill("synthetic-qa@example.invalid");
-  await page.getByLabel("Country (two-letter code, for example PK)").fill("PK");
+  await page.locator('select[name="country"]').selectOption("PK");
   await page.setViewportSize({ width: 390, height: 844 });
   const checkoutScan = await new AxeBuilder({ page })
     .include("#main")
@@ -86,13 +83,13 @@ test("guest quote flow persists once, stays unpaid and protects private status",
     fullPage: true,
   });
   await page
-    .getByRole("checkbox", { name: /I consent to processing this inquiry/ })
+    .getByRole("checkbox", { name: /I consent to processing this request/ })
     .check();
   await page
-    .getByRole("button", { name: "Submit request — no payment" })
+    .getByRole("button", { name: "Send request — no payment taken" })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Request saved — no payment taken" }),
+    page.getByRole("heading", { name: "Request received — no payment taken" }),
   ).toBeVisible();
   const keys = await page.locator("code").allTextContents();
   expect(keys).toHaveLength(2);
@@ -102,13 +99,13 @@ test("guest quote flow persists once, stays unpaid and protects private status",
   });
   expect(denied.status()).toBe(404);
   await page.goto("/order-status");
-  await page.getByLabel("Request reference").fill(keys[0]);
+  await page.getByLabel("Order or request reference").fill(keys[0]);
   await page.getByLabel("Private access key").fill(keys[1]);
   await page.getByRole("button", { name: "Check status" }).click();
   await expect(page.getByText("Status: received")).toBeVisible();
   await page.goto("/checkout/success");
   await expect(
-    page.getByText(/No payment is confirmed by this page/),
+    page.getByText(/This page’s address alone never confirms a payment/),
   ).toBeVisible();
 });
 

@@ -1,53 +1,44 @@
 # Rapid Gateway Compliance
 
-## Integration Status
+Corrected 2026-12-01. An earlier version of this file said Rapid Gateway was
+integrated and cited `src/worker/rapidgateway-signature.ts`,
+`tests/rapidgateway.test.ts` and `e2e/rapidgateway.spec.ts`. None of those files
+exist. Do not submit that earlier version as evidence.
 
-Rapid Gateway is integrated as the primary payment provider for CodesBoxs platform. The integration is implemented in `src/worker/rapidgateway-signature.ts` and `src/worker/payments.ts`.
+## Actual status
 
-### Endpoints Mounted
+- **No Rapid API integration exists.** No Rapid credentials, API documentation,
+  sandbox account or merchant approval is available in this repository.
+- `POST /api/payments/rapidgateway/webhook` is a fail-closed placeholder that
+  returns 503 and stores nothing (`src/worker/api.ts`).
+- The live website checkout uses the existing **PayMeGate** integration
+  (`src/worker/paymegate.ts`, `src/worker/checkout.ts`). See
+  `docs/PAYMEGATE_INTEGRATION.md`.
+- `src/worker/payments.ts` defines the provider-neutral `PaymentProvider`
+  interface (`createCheckout`, `verifyWebhook`, `reconcile`, `refund`), which a
+  Rapid adapter would implement.
 
-- `commerce.get("/:entity", ...)` - Rapid gateway signature verification
-- `commerce.post("/pricing", ...)` - Pricing package creation (admin only)
-- `commerce.put("/pricing/:id", ...)` - Pricing package updates (admin only)
+## What the checkout already provides (reusable for Rapid)
 
-### Schema Validation
+- Server-side pricing from approved D1 packages only (`authoritativeTotal`);
+  the browser never sends an amount.
+- One order per server-validated cart (unique `cart_id`), single-flight provider
+  calls, and recovery before re-creation (idempotency).
+- Hosted payment page only: card number and CVV never reach CodesBoxs servers.
+- Verified webhooks (HMAC + timestamp window + event de-duplication), followed by
+  an authenticated provider order lookup before any order is marked paid.
+- Ledger with revisioned, atomic state changes; scheduled reconciliation for
+  missed, failed, expired and refunded payments.
+- Customer status lookup by private reference + access key; success pages never
+  confirm payment from the URL.
 
-Pricing packages go through `pricingSchema` validation in `src/worker/commerce.ts` which requires:
-- `amount_minor: number` (integer, min 0, max 100000000, nullable)
-- `currency: string` (3-letter ISO currency code, must be supported by Intl)
-- `billing: one_time | recurring | quote`
-- `service_slug: string` (must match existing service from content.ts)
-- `delivery`, `revisions`, `exclusions`, `disclosures` (all required for published status)
-- `approved: 0 | 1` (must be 1 for published)
+## To add Rapid as a provider
 
-### Test Coverage
-
-- `e2e/rapidgateway.spec.ts`: Tests rapid gateway signature and payment flow
-- `tests/rapidgateway.test.ts`: Unit tests for rapid gateway integration
-- `e2e/merchant.spec.ts`: Tests inquiry retries, idempotency, and policy navigation
-
-### Compliance Checklist
-
-- [x] Rapid gateway signature verification implemented
-- [x] Pricing schema validates service_slug against content.ts services
-- [x] amount_minor must be provided for published packages
-- [x] delivery, revisions, exclusions, disclosures required for published status
-- [x] billing interval required for recurring (monthly/yearly)
-- [x] Currency must be recognized by Intl.supportedValuesOf
-- [ ] Webhook endpoint for payment confirmation (not yet implemented)
-- [ ] Refund flow testing (not yet implemented)
-- [ ] Sandbox/test mode verification (checkout sandbox available at /payments/sandbox)
-
-### Known Limitations
-
-- No live payment collection - online payment collection is disabled per PremiumHome disclaimer
-- No provider account activation (RAPIDGATEWAY_SECRET_KEY not configured)
-- No webhook signature verification for incoming events
-- Refunds and cancellations handled through policy pages only, not payment provider
-
-### Evidence
-
-- `src/worker/rapidgateway-signature.ts` contains HMAC signature verification logic
-- `src/worker/payments.ts` contains order creation and payment record logic
-- Migration 0003 creates `pricing_packages` and `orders` tables with proper schema
-- e2e tests validate inquiry atomicity and idempotency key protection
+1. Obtain from Rapid: API documentation (order/session creation, hosted page
+   origin, webhook signature scheme, order lookup), sandbox credentials, and live
+   credentials after approval.
+2. Implement an adapter beside `paymegate.ts` using Rapid's official API/SDK, with
+   the same trusted-URL, signature and authenticated-lookup checks.
+3. Add `RAPID_*` secrets with `wrangler secret put` (never in Git or `wrangler.jsonc`).
+4. Run the sandbox matrix (success, failure, cancel, duplicate webhook,
+   reconciliation) before enabling live mode.

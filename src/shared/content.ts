@@ -1012,6 +1012,8 @@ export type SiteData = {
   localTestMode: boolean;
   settings: Record<string, string>;
   pricing?: Record<string, unknown>[];
+  /** True only when the server reports a fully configured payment provider. */
+  paymentsEnabled?: boolean;
   testimonials?: Record<string, unknown>[];
   adminSection?: string;
 };
@@ -1129,24 +1131,24 @@ export const pages: Record<string, [string, string]> = {
     "CodesBoxs uses essential cookies only, with no advertising or tracking cookies.",
   ],
   "/cart": [
-    "Your service selection",
-    "Review services and request a written quote without creating an account.",
+    "Your cart",
+    "Review your selected service packages and proceed to secure checkout. No account required.",
   ],
   "/checkout": [
-    "Guest checkout",
-    "Request a quote or invoice. Online payment is pending provider activation.",
+    "Secure checkout",
+    "Complete your service purchase: confirm your package, enter your billing details and pay securely.",
   ],
   "/checkout/success": [
-    "Check your request",
-    "A return page is not proof of payment. Check your private request reference.",
+    "Order confirmation",
+    "Your payment status is confirmed from our verified payment record, not from this page's address.",
   ],
   "/checkout/cancel": [
-    "Checkout cancelled",
-    "No payment is confirmed by this page. Review your service selection or contact support.",
+    "Payment not completed",
+    "You left the secure payment page before payment was completed. Resume payment or start again.",
   ],
   "/order-status": [
-    "Private request status",
-    "Use your reference and separate access key. No account registration is required.",
+    "Order and request status",
+    "Use your order or request reference and private access key. No account registration is required.",
   ],
   "/thank-you": [
     "Your next chapter starts with a conversation.",

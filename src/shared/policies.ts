@@ -1,7 +1,7 @@
-/** Owner-approved customer policies for CodesBoxs SMC Pvt Ltd (approved 2026-11-28). */
+/** Owner-approved customer policies for CodesBoxs SMC Pvt Ltd (approved 2026-11-28; payment, privacy and pricing wording updated with owner approval 2026-12-01). */
 import { approvedBusinessAddress } from "./business-address";
 
-export const policyEffectiveDate = "28 November 2026";
+export const policyEffectiveDate = "1 December 2026";
 
 export const policySections: Record<string, [string, string][]> = {
   "/terms-of-service": [
@@ -15,7 +15,7 @@ export const policySections: Record<string, [string, string][]> = {
     ],
     [
       "Prices and payment",
-      "Prices are shown before checkout in the selected currency and include the deliverables listed for that package. Custom work is billed according to the milestones in the accepted quotation. Payment terms, accepted methods and security are described in our Payment Policy.",
+      "Package prices are shown in US dollars before checkout and are charged in US dollars; amounts in other currencies are estimates for display only. Prices include the deliverables listed for that package. Custom work is billed according to the milestones in the accepted quotation. Payment terms, accepted methods and security are described in our Payment Policy.",
     ],
     [
       "Revisions and changes",
@@ -53,7 +53,7 @@ export const policySections: Record<string, [string, string][]> = {
     ],
     [
       "Service providers",
-      "We use Cloudflare (website hosting, database and Turnstile abuse protection), an email delivery provider for notifications, and a licensed payment processor for card payments. These providers process data only on our instructions and under their own security and privacy commitments.",
+      "We use Cloudflare (website hosting, database and Turnstile abuse protection), an email delivery provider for notifications, and our payment processor, PayMeGate, for online payments. These providers process data only on our instructions and under their own security and privacy commitments.",
     ],
     [
       "Cookies",
@@ -109,7 +109,7 @@ export const policySections: Record<string, [string, string][]> = {
   "/payment-policy": [
     [
       "Accepted payment methods",
-      "Payments for packages and approved quotations are made through our website checkout using major debit and credit cards processed by our licensed payment processor, or by bank transfer against a CodesBoxs invoice. Online card payment becomes available at checkout once our processor account is activated; until then orders are confirmed by quotation and invoice.",
+      "Packages and approved quotations can be paid online through our secure website checkout, provided by our payment processor PayMeGate. Depending on your location, available methods include debit and credit cards, digital wallets (such as Apple Pay, Google Pay, PayPal, Cash App, Venmo and Skrill), Interac and cryptocurrency. Approved quotations can also be paid by bank transfer against a CodesBoxs invoice.",
     ],
     [
       "Pricing and currency",
@@ -121,7 +121,7 @@ export const policySections: Record<string, [string, string][]> = {
     ],
     [
       "Payment security",
-      "Card details are entered directly on the payment processor’s secure, PCI DSS-compliant page. CodesBoxs never sees or stores your full card number or security code.",
+      "Payment details are entered directly on our payment processor’s secure hosted page. CodesBoxs never sees or stores your full card number or security code.",
     ],
     [
       "Receipts and invoices",

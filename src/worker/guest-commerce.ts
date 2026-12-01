@@ -19,6 +19,9 @@ import { servicePricing } from "../shared/service-pricing";
 import { digest, randomToken, rateLimit, verifyTurnstile } from "./security";
 import type { AppEnv } from "./types";
 import { onlineOrderStatus } from "./order-status";
+import { paymentReadiness } from "./payments";
+
+const online = (env: AppEnv["Bindings"]) => paymentReadiness(env).enabled;
 
 export const guestCommerce = new Hono<AppEnv>();
 type Package = {
@@ -126,12 +129,13 @@ guestCommerce.get("/catalog", async (c) => {
     rateUpdatedAt: fx?.updatedAt || null,
     rateStale: fx?.stale || false,
     conversionAvailable: !!fx,
-    settlementCurrencies: [],
-    paymentEnabled: false,
+    settlementCurrencies: online(c.env) ? ["USD"] : [],
+    paymentEnabled: online(c.env),
     attribution: "Rates By ExchangeRate-API",
     attributionUrl: "https://www.exchangerate-api.com",
-    notice:
-      "Display conversions are estimates only. No online payment provider is active. Final currency, taxes and fees require a written agreement.",
+    notice: online(c.env)
+      ? "Fixed-price packages are charged in USD at secure online checkout. Other currencies are display estimates only. Services without a package price are quoted in writing."
+      : "Display conversions are estimates only. Online payment is temporarily unavailable; request a quote or invoice instead.",
   });
 });
 guestCommerce.post("/carts", async (c) => {
@@ -160,7 +164,7 @@ guestCommerce.post("/carts", async (c) => {
     )
     .run();
   return c.json(
-    { id, key, items, expiresIn: 86400, paymentEnabled: false },
+    { id, key, items, expiresIn: 86400, paymentEnabled: online(c.env) },
     201,
   );
 });
@@ -181,7 +185,7 @@ guestCommerce.post("/estimate", async (c) => {
       rateUpdatedAt: fx?.updatedAt || null,
       rateStale: fx?.stale || false,
       conversionAvailable: !!fx,
-      paymentEnabled: false,
+      paymentEnabled: online(c.env),
     });
   } catch {
     return c.json(

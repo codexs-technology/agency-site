@@ -12,7 +12,7 @@ test("all eighteen service scopes expose honest pricing and responsive quote act
       page.getByRole("heading", { name: "Scope, pricing and delivery" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Add to quote cart" }),
+      page.getByRole("button", { name: "Request a quote" }),
     ).toBeVisible();
     await expect(page.getByText(/Delivery estimate:/)).toBeVisible();
     for (const width of [390, 768, 1440]) {
@@ -42,17 +42,21 @@ test("selected currency survives service, cart and checkout navigation without f
       .getByRole("combobox", { name: "Display currency", exact: true })
       .first(),
   ).toHaveValue("AED");
-  await page.getByRole("button", { name: "Add to quote cart" }).click();
+  await page.getByRole("button", { name: "Request a quote" }).click();
   await expect(
     page
       .getByRole("combobox", { name: "Display currency", exact: true })
       .first(),
   ).toHaveValue("AED");
-  await page.getByRole("link", { name: "Continue as guest" }).click();
+  await page.getByRole("link", { name: "Continue", exact: true }).click();
   await expect(
     page
       .getByRole("combobox", { name: "Display currency", exact: true })
       .first(),
   ).toHaveValue("AED");
-  await expect(page.getByText(/settlement currency/).first()).toBeVisible();
+  // Quote-only selections never show a payment button.
+  await expect(
+    page.getByText(/priced by written quotation/).first(),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Pay / })).toHaveCount(0);
 });

@@ -608,7 +608,7 @@ function ServicePage({ slug, data }: { slug: string; data: SiteData }) {
           </details>
         </div>
       </Section>
-      <ServicePurchase slug={slug} />
+      <ServicePurchase slug={slug} data={data} />
       <Section title="Connected expertise.">
         <div className="three-grid">
           {services
@@ -881,8 +881,12 @@ function PublicPage({ data }: { data: SiteData }) {
   if (path === "/pricing" || path.startsWith("/pricing/"))
     return (
       <>
-        <PackagePage slug={path.split("/")[2] || ""} records={data.pricing} />
-        <GuestCatalog />
+        <PackagePage
+          slug={path.split("/")[2] || ""}
+          records={data.pricing}
+          paymentsEnabled={data.paymentsEnabled}
+        />
+        <GuestCatalog data={data} />
       </>
     );
   if (path.startsWith("/services/"))

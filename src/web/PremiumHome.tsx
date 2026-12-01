@@ -16,7 +16,9 @@ import {
   TrendingUp,
   PenTool,
   Globe,
+  ArrowUpRight,
 } from "lucide-react";
+import { checkoutHref, isPayablePackage } from "../shared/checkout";
 import { business, services, type SiteData } from "../shared/content";
 import { BusinessDetails } from "./BusinessDetails";
 import { Button, Section } from "./components";
@@ -280,8 +282,10 @@ const packages = [
 ];
 export function PricingCards({
   records = [],
+  paymentsEnabled = false,
 }: {
   records?: Record<string, unknown>[];
+  paymentsEnabled?: boolean;
 }) {
   return (
     <div className="pricing-cards-panel">
@@ -302,6 +306,7 @@ export function PricingCards({
                 features: JSON.parse(String(record.features_json)) as string[],
               }
             : fallback;
+          const payable = paymentsEnabled && isPayablePackage(record);
           const usdMinor =
             record &&
             record.amount_minor !== null &&
@@ -314,7 +319,11 @@ export function PricingCards({
           const price =
             usdMinor !== null ? (
               <>
-                <small className="price-from">Starting from</small>{" "}
+                {!payable && (
+                  <>
+                    <small className="price-from">Starting from</small>{" "}
+                  </>
+                )}
                 <StartingPrice usdMinor={usdMinor} />
               </>
             ) : record &&
@@ -338,9 +347,11 @@ export function PricingCards({
               </div>
               <strong className="package-price">{price}</strong>
               <p className="price-note">
-                {record
-                  ? `${record.billing === "recurring" ? "Recurring engagement — billing interval agreed in quote." : record.billing === "one_time" ? "One-time engagement." : "Scope and fees agreed before work begins."} ${String(record.disclosures)}`
-                  : `${p.engagement}. Starting price in USD; the final price for your scope is confirmed in a written quote before payment.`}
+                {payable
+                  ? `USD · one-time · paid in full at checkout. ${String(record!.disclosures)}`
+                  : record
+                    ? `${record.billing === "recurring" ? "Recurring engagement — billing interval agreed in quote." : record.billing === "one_time" ? "One-time engagement." : "Scope and fees agreed before work begins."} ${String(record.disclosures)}`
+                    : `${p.engagement}. Starting price in USD; the final price for your scope is confirmed in a written quote before payment.`}
               </p>
               <ul>
                 {p.features.map((f) => (
@@ -352,7 +363,7 @@ export function PricingCards({
               </ul>
               <dl className="package-terms">
                 <div>
-                  <dt>Timeline</dt>
+                  <dt>{payable ? "Estimated delivery" : "Timeline"}</dt>
                   <dd>
                     {record
                       ? String(record.delivery)
@@ -375,9 +386,21 @@ export function PricingCards({
                   </dd>
                 </div>
               </dl>
-              <Button secondary={i !== 1} href="/start-project">
-                {p.cta}
-              </Button>
+              {payable ? (
+                <div className="price-actions">
+                  <a className="button" href={checkoutHref(String(record!.id))}>
+                    Buy Now
+                    <ArrowUpRight size={17} aria-hidden="true" />
+                  </a>
+                  <a className="text-link" href="/start-project">
+                    Discuss a custom project
+                  </a>
+                </div>
+              ) : (
+                <Button secondary={i !== 1} href="/start-project">
+                  {p.cta}
+                </Button>
+              )}
             </article>
           );
         })}
@@ -389,9 +412,11 @@ export function PricingCards({
 export function PackagePage({
   slug,
   records = [],
+  paymentsEnabled = false,
 }: {
   slug: string;
   records?: Record<string, unknown>[];
+  paymentsEnabled?: boolean;
 }) {
   const fallback = packages.find((item) => item.slug === slug);
   const record = records.find(
@@ -407,16 +432,24 @@ export function PackagePage({
           features: JSON.parse(String(record.features_json)) as string[],
         }
       : fallback;
+  const payable = paymentsEnabled && isPayablePackage(record);
   return (
     <Section className="package-detail">
       <h1>
         {p
-          ? `${p.name} — scoped around your needs.`
+          ? payable
+            ? `${p.name} package`
+            : `${p.name} — scoped around your needs.`
           : "Simple Pricing for Every Need."}
       </h1>
       {p ? (
         <>
-          <p>{p.copy} This is an engagement inquiry, not a checkout.</p>
+          <p>
+            {p.copy}{" "}
+            {payable
+              ? "Buy this fixed-price package online, or request a quote for a custom scope."
+              : "This is an engagement inquiry, not a checkout."}
+          </p>
           <ul>
             {p.features.map((f) => (
               <li key={f}>{f}</li>
@@ -429,7 +462,7 @@ export function PackagePage({
             )
             .map((r) => (
               <div key={String(r.id)} className="panel">
-                <h2>Approved package details</h2>
+                <h2>Package details</h2>
                 <p>
                   Price:{" "}
                   {r.amount_minor !== null && r.billing !== "quote" ? (
@@ -439,15 +472,25 @@ export function PackagePage({
                   )}{" "}
                   · {String(r.billing).replaceAll("_", " ")}
                 </p>
-                <p>Delivery: {String(r.delivery)}</p>
+                <p>Estimated delivery: {String(r.delivery)}</p>
                 <p>Revisions: {String(r.revisions)}</p>
                 <p>Exclusions: {String(r.exclusions)}</p>
                 <p>Fees and disclosures: {String(r.disclosures)}</p>
               </div>
             ))}
+          {payable && (
+            <div className="button-row">
+              <a className="button" href={checkoutHref(String(record!.id))}>
+                Buy Now
+                <ArrowUpRight size={17} aria-hidden="true" />
+              </a>
+            </div>
+          )}
           <div className="two-grid">
             <div className="panel">
-              <h2>What your quote covers</h2>
+              <h2>
+                {payable ? "Need a different scope?" : "What your quote covers"}
+              </h2>
               <p>
                 Deliverables, delivery milestones, revision limits and
                 acceptance criteria will be agreed in writing. Delivery starts
@@ -464,38 +507,47 @@ export function PackagePage({
               </p>
             </div>
           </div>
-          <Button href="/start-project">Request a {p.name} quote</Button>
+          <Button secondary={payable} href="/start-project">
+            Request a {p.name} quote
+          </Button>
         </>
       ) : (
         <>
           <p>
-            Choose a starting point. Prices are shown in USD; the final price
-            for your scope is confirmed in a written quote before payment.
+            {paymentsEnabled
+              ? "Buy a fixed-price package online with secure checkout, or request a written quote for custom scope. Package prices are in USD and paid in full at checkout."
+              : "Choose a starting point. Prices are shown in USD; the final price for your scope is confirmed in a written quote before payment."}
           </p>
           <div>
             <h2 className="pricing-options-title">Choose your project focus</h2>
-            <PricingCards records={records} />
+            <PricingCards records={records} paymentsEnabled={paymentsEnabled} />
           </div>
           <div className="panel billing-summary">
-            <h2>From inquiry to digital delivery</h2>
+            <h2>How buying works</h2>
             <p>
-              Discuss your requirements, review a written scope and quote, then
-              approve the agreement before work begins. One-time project fees
-              and milestone amounts are specified in that agreement. Recurring
-              support requires a separate, explicit billing schedule; it is not
-              automatically included.
+              <strong>Fixed-price packages:</strong> choose a package, enter
+              your details and billing address at checkout, and pay the full
+              package price securely online. We then confirm your scope, contact
+              person and the content or access we need, and start work.
+            </p>
+            <p>
+              <strong>Custom projects:</strong> discuss your requirements,
+              review a written scope and quote, then approve the agreement
+              before work begins. Milestone amounts are specified in that
+              agreement. Recurring support requires a separate, explicit billing
+              schedule; it is not automatically included.
             </p>
             <p>
               Delivery is digital: agreed source files, access, documentation or
               deployment handover. Third-party costs, taxes, revisions and
               acceptance requirements must be itemized before you accept.
             </p>
-            <h3>Currency, deposits and milestone invoices</h3>
+            <h3>Currency and invoices</h3>
             <p>
-              No default currency, deposit percentage or milestone charge is
-              advertised. Your owner-approved quote must state the currency,
-              total fee, taxes, any deposit, milestone amounts and invoice due
-              dates. Nothing is charged by submitting an inquiry.
+              Package prices are charged in USD; other currencies are display
+              estimates only. Written quotations for custom work state the
+              currency, total fee, taxes, any deposit, milestone amounts and
+              invoice due dates. Nothing is charged by submitting an inquiry.
             </p>
             <h3>Authorization and delivery records</h3>
             <p>
@@ -507,15 +559,17 @@ export function PackagePage({
               process, not evidence of completed sales or gateway approval.
             </p>
             <p>
-              Payments are made through our website checkout and processed by a
-              licensed card payment processor, or by bank transfer against a
-              CodesBoxs invoice. Online card payment becomes available at
-              checkout once our processor account is activated. CodesBoxs
-              invoices are used only for CodesBoxs software services.
+              Payments are made through our secure website checkout, or by bank
+              transfer against a CodesBoxs invoice. Card details are entered on
+              our payment processor’s secure hosted page; CodesBoxs never sees
+              or stores your card number or security code. CodesBoxs invoices
+              are used only for CodesBoxs software services.
             </p>
             <a href="/service-delivery-policy">Service delivery policy</a>
             {" · "}
             <a href="/refund-policy">Refund policy</a>
+            {" · "}
+            <a href="/payment-policy">Payment policy</a>
           </div>
           <div
             className="comparison-scroll"
@@ -525,8 +579,8 @@ export function PackagePage({
           >
             <table className="engagement-comparison">
               <caption>
-                Compare engagement models — final scope and fees require a
-                written proposal
+                Compare packages — work beyond the listed deliverables is quoted
+                separately
               </caption>
               <thead>
                 <tr>
@@ -553,19 +607,37 @@ export function PackagePage({
                 </tr>
                 <tr>
                   <th scope="row">Billing</th>
-                  <td>Project fee agreed in proposal</td>
-                  <td>Agreed milestone invoices</td>
-                  <td>
-                    Agreed project milestones; provider costs itemized
-                    separately
-                  </td>
+                  {paymentsEnabled ? (
+                    <td colSpan={3}>
+                      Package price paid in full at checkout. Extra scope is
+                      quoted separately; third-party and provider costs are
+                      itemized.
+                    </td>
+                  ) : (
+                    <>
+                      <td>Project fee agreed in proposal</td>
+                      <td>Agreed milestone invoices</td>
+                      <td>
+                        Agreed project milestones; provider costs itemized
+                        separately
+                      </td>
+                    </>
+                  )}
                 </tr>
                 <tr>
                   <th scope="row">Timing</th>
-                  <td colSpan={3}>
-                    Estimated after discovery, dependencies and acceptance
-                    criteria are agreed. No universal turnaround is promised.
-                  </td>
+                  {paymentsEnabled ? (
+                    <>
+                      <td>Estimated 7–10 business days</td>
+                      <td>Estimated 3–5 weeks</td>
+                      <td>Estimated 10–15 business days</td>
+                    </>
+                  ) : (
+                    <td colSpan={3}>
+                      Estimated after discovery, dependencies and acceptance
+                      criteria are agreed. No universal turnaround is promised.
+                    </td>
+                  )}
                 </tr>
                 <tr>
                   <th scope="row">Revisions & support</th>
@@ -598,7 +670,7 @@ export function PackagePage({
               ],
               [
                 "Can I pay online?",
-                "Yes. Choose a package and complete checkout on our website. Card payments are processed securely by our licensed payment processor once our processor account is activated; until then we confirm your order and send an invoice for bank transfer.",
+                "Yes. Choose a fixed-price package, select Buy Now and complete checkout on our website. Payment is taken on our payment processor’s secure hosted page; depending on your location you can pay by card, digital wallet, Interac or cryptocurrency. Custom quotations can also be paid by bank transfer against a CodesBoxs invoice.",
               ],
             ].map(([question, answer]) => (
               <details key={question}>
@@ -835,11 +907,15 @@ export function PremiumHome({ data }: { data: SiteData }) {
             </p>
             <Button href="/start-project">Request a Project Proposal</Button>
             <p className="pricing-disclosure">
-              Prices shown are starting prices in USD. The final price for your
-              scope is confirmed in a written quote before any payment.
+              {data.paymentsEnabled
+                ? "Package prices are in USD and paid in full at secure checkout. Custom scope is confirmed in a written quote before any payment."
+                : "Prices shown are starting prices in USD. The final price for your scope is confirmed in a written quote before any payment."}
             </p>
           </div>
-          <PricingCards records={data.pricing} />
+          <PricingCards
+            records={data.pricing}
+            paymentsEnabled={data.paymentsEnabled}
+          />
         </div>
       </Section>
       {!!data.testimonials?.length && (
