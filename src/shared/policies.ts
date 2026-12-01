@@ -155,7 +155,7 @@ export const policySections: Record<string, [string, string][]> = {
     ],
     [
       "Refund processing time",
-      "Approved refunds are issued to the original payment method within 7–10 business days. Your bank or card issuer may take additional time to show the credit on your statement.",
+      "Approved refunds are paid within 7–10 business days to the original payment method where our payment processor supports it, or otherwise by bank transfer or another method agreed with you in writing. Your bank or card issuer may take additional time to show the credit on your statement.",
     ],
   ],
   "/cancellation-policy": [
