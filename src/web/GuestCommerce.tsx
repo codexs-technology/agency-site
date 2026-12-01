@@ -1019,6 +1019,12 @@ function PaymentForm({
             ? "Please don’t close this page."
             : "You’ll choose a payment method and enter your payment details on our payment processor’s secure hosted page. CodesBoxs never sees or stores your card number or security code."}
         </p>
+        <p className="checkout-secure">
+          Payments are processed by PayMeGate. Refunds and cancellations are
+          handled by CodesBoxs under our{" "}
+          <a href="/refund-policy">Refund Policy</a>, whatever notices the
+          payment page shows.
+        </p>
         {!data.turnstileSiteKey && !data.localTestMode && (
           <p>
             Secure checkout is temporarily unavailable. Email{" "}

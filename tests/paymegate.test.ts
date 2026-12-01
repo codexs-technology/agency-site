@@ -850,6 +850,22 @@ describe("Webhook: https://codesboxs.com/webhooks/paymegate", () => {
         status: "pending",
       },
     ]);
+    // Itemized receipt built only from the verified order record.
+    const receipt = ctx.sql
+      .prepare(
+        "SELECT subject,text FROM email_outbox WHERE kind='payment-confirmation'",
+      )
+      .get() as { subject: string; text: string };
+    expect(receipt.subject).toContain(orderId);
+    expect(receipt.text).toContain("Seller: CodesBoxs SMC Pvt Ltd");
+    expect(receipt.text).toContain(`Order reference: ${orderId}`);
+    expect(receipt.text).toMatch(/Item: \S.+\n/);
+    expect(receipt.text).not.toContain("Item: CodesBoxs order");
+    expect(receipt.text).toMatch(/Amount paid: \S+/);
+    expect(receipt.text).toContain("Payment processor: PayMeGate");
+    expect(receipt.text).toMatch(/Payment date \(UTC\): \d{4}-\d{2}-\d{2}/);
+    expect(receipt.text).toMatch(/https?:\/\/\S+\/order-status/);
+    expect(receipt.text).toMatch(/https?:\/\/\S+\/refund-policy/);
     expect(
       await (await post("/guest/status", { id: orderId, accessKey })).json(),
     ).toMatchObject({

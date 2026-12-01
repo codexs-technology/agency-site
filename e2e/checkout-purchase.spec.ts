@@ -110,7 +110,7 @@ test("customer selects a package and reaches a validated secure checkout", async
     "/payment-policy",
     "/cancellation-policy",
   ])
-    await expect(form.locator(`a[href="${href}"]`)).toHaveCount(1);
+    expect(await form.locator(`a[href="${href}"]`).count()).toBeGreaterThan(0);
   await page.screenshot({
     path: `${evidence}/03-checkout-desktop.png`,
     fullPage: true,

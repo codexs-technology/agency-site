@@ -5,10 +5,13 @@ import type {
 } from "./payment-lifecycle";
 import { randomToken } from "./security";
 import { formatMinorAmount } from "../shared/pricing";
+import { approvedBusinessAddress } from "../shared/business-address";
 
 export type PaymentStoreOptions = {
   /** Administrator recipient for verified-payment notifications. */
   notificationEmail?: string;
+  /** Absolute public site origin used for links in customer emails. */
+  siteUrl?: string;
 };
 
 const orderStatus = (event: PaymentEvent) =>
@@ -108,6 +111,11 @@ export class D1PaymentStore implements PaymentStore {
           ),
       );
     const amount = formatMinorAmount(next.amountMinor, next.currency);
+    const site = (this.options.siteUrl || "https://codesboxs.com").replace(
+      /\/+$/,
+      "",
+    );
+    const seller = approvedBusinessAddress();
     const admin =
       this.options.notificationEmail || "codexstechnology@gmail.com";
     const queueCustomer = (key: string, subject: string, text: string) =>
@@ -131,11 +139,23 @@ export class D1PaymentStore implements PaymentStore {
             "INSERT OR IGNORE INTO service_fulfillments(order_id,state) SELECT id,'onboarding' FROM orders WHERE id=? AND purpose='customer'",
           )
           .bind(id),
-        queueCustomer(
-          "payment-confirmation",
-          "CodesBoxs: payment received",
-          `We received your verified payment of ${amount}. Order reference: ${id}. Keep your private access key to check the order status at /order-status.`,
-        ),
+        // Itemized receipt, built only from the verified order record.
+        db
+          .prepare(
+            `INSERT OR IGNORE INTO email_outbox(id,kind,recipient,subject,text,status)
+             SELECT ?,'payment-confirmation',customer_email,?,
+               ? || COALESCE((SELECT group_concat(json_extract(j.value,'$.title'), ', ') FROM json_each(orders.items_json) j WHERE json_extract(j.value,'$.title') IS NOT NULL), 'CodesBoxs order') ||
+               ? || strftime('%Y-%m-%d','now') || ?,
+               'pending' FROM orders WHERE id=? AND purpose='customer'`,
+          )
+          .bind(
+            `${provider}:${id}:payment-confirmation`,
+            `CodesBoxs: payment received — receipt for order ${id}`,
+            `Thank you. We received your verified payment.\n\nSeller: CodesBoxs SMC Pvt Ltd${seller ? `, ${seller}` : ""}\nOrder reference: ${id}\nItem: `,
+            `\nAmount paid: ${amount}\nPayment processor: PayMeGate\nPayment date (UTC): `,
+            `\n\nCheck your order status at ${site}/order-status with the private access key shown after checkout.\nRefunds and cancellations: ${site}/refund-policy\nPayment terms: ${site}/payment-policy\nQuestions: support@codesboxs.com`,
+            id,
+          ),
         queueCustomer(
           "onboarding-instructions",
           "CodesBoxs: project onboarding next steps",

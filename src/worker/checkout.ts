@@ -57,7 +57,10 @@ type AttemptRow = {
 const log = (event: string, detail: Record<string, unknown>) =>
   console.warn(JSON.stringify({ event, ...detail }));
 const store = (env: Env) =>
-  new D1PaymentStore(env.DB, { notificationEmail: env.NOTIFICATION_EMAIL });
+  new D1PaymentStore(env.DB, {
+    notificationEmail: env.NOTIFICATION_EMAIL,
+    siteUrl: env.PUBLIC_SITE_URL,
+  });
 
 async function latestAttempt(db: D1Database, order: string) {
   return db

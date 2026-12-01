@@ -82,7 +82,7 @@ export async function processOutbox(env: Env) {
           to: [row.recipient],
           subject: row.subject,
           text: row.text,
-          html: `<p>${escape(row.text)}</p>`,
+          html: `<p>${escape(row.text).replace(/\n/g, "<br>")}</p>`,
         }),
         signal: AbortSignal.timeout(10000),
       });
