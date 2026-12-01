@@ -87,6 +87,22 @@ describe("email configuration and outbox logic (mock provider, not live delivery
       expect(failure?.args[2]).toBe("provider_503");
     }
   });
+  it("retires stale blocked notifications before releasing recent ones", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));
+    const { env, writes } = environment();
+    await processOutbox(env);
+    const expire = writes.findIndex((w) =>
+      w.sql.includes("expired_before_email_enabled"),
+    );
+    const release = writes.findIndex(
+      (w) =>
+        w.sql ===
+        "UPDATE email_outbox SET status='pending' WHERE status='blocked'",
+    );
+    expect(expire).toBeGreaterThanOrEqual(0);
+    expect(writes[expire].sql).toContain("datetime('now','-1 day')");
+    expect(release).toBeGreaterThan(expire);
+  });
   it("never sends to an invalid stored recipient", async () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);

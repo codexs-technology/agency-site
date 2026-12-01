@@ -39,6 +39,11 @@ const escape = (value: string) =>
 export async function processOutbox(env: Env) {
   if (!emailConfigured(env)) return;
   const now = Math.floor(Date.now() / 1000);
+  // Notifications queued while email was off are only released if recent;
+  // older ones are retired so enabling email never floods stale alerts.
+  await env.DB.prepare(
+    "UPDATE email_outbox SET status='failed',last_error='expired_before_email_enabled' WHERE status='blocked' AND created_at < datetime('now','-1 day')",
+  ).run();
   await env.DB.prepare(
     "UPDATE email_outbox SET status='pending' WHERE status='blocked'",
   ).run();
