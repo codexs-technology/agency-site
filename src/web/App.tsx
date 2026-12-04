@@ -11,6 +11,7 @@ import {
   engagementModels,
   faqs,
   industries,
+  pageCopy,
   pages,
   services,
   stages,
@@ -873,7 +874,10 @@ function PublicPage({ data }: { data: SiteData }) {
   )
     return (
       <>
-        <Hero title={pages[path][0]} description={pages[path][1]} />
+        <Hero
+          title={pageCopy(path, data.paymentsEnabled)[0]}
+          description={pageCopy(path, data.paymentsEnabled)[1]}
+        />
         <GuestCommercePage data={data} />
       </>
     );

@@ -24,6 +24,13 @@ import {
 } from "../src/worker/paymegate";
 import type { Env } from "../src/worker/types";
 
+// Public checkout is suspended in the shipped build (see checkout-suspension.ts and
+// tests/checkout-suspension.test.ts). This suite keeps exercising the retained
+// PayMeGate pipeline as it behaves when the owner lifts the suspension.
+vi.mock("../src/worker/checkout-suspension", () => ({
+  PUBLIC_CHECKOUT_SUSPENDED: false,
+}));
+
 const SECRET = "whsec_sandbox_test_secret_value_0001";
 const OLD_SECRET = "whsec_sandbox_previous_secret_00001";
 const settings = {
@@ -1678,15 +1685,26 @@ describe("Rapid checkout readiness: package purchase journey", () => {
   });
 });
 
-describe("Approved payment policy wording (2026-12-01)", () => {
-  it("describes the live checkout without outdated or unverified claims", async () => {
+describe("Payment policy wording (checkout suspended 2026-12-04)", () => {
+  it("states checkout is unavailable without outdated or unverified claims", async () => {
     const { policySections, policyEffectiveDate } =
       await import("../src/shared/policies");
     const all = JSON.stringify(policySections);
-    expect(policyEffectiveDate).toBe("1 December 2026");
+    expect(policyEffectiveDate).toBe("4 December 2026");
     expect(all).not.toMatch(/once our processor account is activated/);
     expect(all).not.toMatch(/PCI DSS/);
-    expect(all).toMatch(/cryptocurrency/);
+    // No unverified online payment methods or transfer safeguards are advertised.
+    expect(all).not.toMatch(
+      /cryptocurrency|Apple Pay|Google Pay|Cash App|Venmo|Skrill|Interac/,
+    );
+    expect(all).not.toMatch(/Standard Contractual Clauses/);
+    expect(all).toMatch(
+      /Online checkout on codesboxs\.com is temporarily unavailable/,
+    );
     expect(all).toMatch(/charged in US dollars/);
+    // Owner-approved refund-method sentence (2026-12-01) is preserved verbatim.
+    expect(all).toContain(
+      "Approved refunds are paid within 7–10 business days to the original payment method where our payment processor supports it, or otherwise by bank transfer or another method agreed with you in writing.",
+    );
   });
 });

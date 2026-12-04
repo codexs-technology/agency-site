@@ -1,7 +1,12 @@
-/** Owner-approved customer policies for CodesBoxs SMC Pvt Ltd (approved 2026-11-28; payment, privacy and pricing wording updated with owner approval 2026-12-01). */
+/**
+ * Customer policies for CodesBoxs SMC Pvt Ltd. Owner-approved 2026-11-28 and 2026-12-01.
+ * 2026-12-04: updated for the owner decision to suspend public online checkout, and
+ * Privacy/GDPR statements limited to what can be verified. Not reviewed by a lawyer;
+ * see docs/compliance/wooshpay-compliance.md for the items awaiting legal review.
+ */
 import { approvedBusinessAddress } from "./business-address";
 
-export const policyEffectiveDate = "1 December 2026";
+export const policyEffectiveDate = "4 December 2026";
 
 export const policySections: Record<string, [string, string][]> = {
   "/terms-of-service": [
@@ -11,11 +16,11 @@ export const policySections: Record<string, [string, string][]> = {
     ],
     [
       "Services and orders",
-      "CodesBoxs provides software development and digital services, including websites, web and mobile applications, SaaS, cloud, API integration, AI solutions and maintenance. Each service page lists what is included. A fixed-price package is ordered through our website checkout; custom work is ordered by accepting a written quotation that states scope, deliverables, milestones and price.",
+      "CodesBoxs provides software development and digital services, including websites, web and mobile applications, SaaS, cloud, API integration, AI solutions and maintenance. Each service page lists what is included. A fixed-price package is ordered by requesting it from us; online checkout is temporarily unavailable, so we confirm the order and payment arrangements in writing. Custom work is ordered by accepting a written quotation that states scope, deliverables, milestones and price.",
     ],
     [
       "Prices and payment",
-      "Package prices are shown in US dollars before checkout and are charged in US dollars; amounts in other currencies are estimates for display only. Prices include the deliverables listed for that package. Custom work is billed according to the milestones in the accepted quotation. Payment terms, accepted methods and security are described in our Payment Policy.",
+      "Package prices are one-time prices shown and charged in US dollars; the package price is final and no tax is added. Amounts in other currencies are estimates for display only. Prices include the deliverables listed for that package. Custom work is billed according to the milestones in the accepted quotation. Payment terms, accepted methods and security are described in our Payment Policy.",
     ],
     [
       "Revisions and changes",
@@ -45,7 +50,7 @@ export const policySections: Record<string, [string, string][]> = {
     ],
     [
       "Information we collect",
-      "Contact, project and checkout forms collect the fields shown, such as name, email, optional phone and company, selected services, budget, timing, project description and consent. Newsletter subscriptions collect your email address and consent. Job applications collect the fields shown on the application form. Payment card details are entered on our payment processor’s secure page and are never stored by CodesBoxs.",
+      "Contact, project and checkout forms collect the fields shown, such as name, email, optional phone and company, selected services, budget, timing, project description and consent. Newsletter subscriptions collect your email address and consent. Job applications collect the fields shown on the application form. Online checkout is currently unavailable. When it was available, buyers entered their name, email and billing address on our checkout form and payment details on our payment processor’s secure hosted page; CodesBoxs never receives or stores full card numbers or security codes.",
     ],
     [
       "How we use information",
@@ -53,7 +58,7 @@ export const policySections: Record<string, [string, string][]> = {
     ],
     [
       "Service providers",
-      "We use Cloudflare (website hosting, database and Turnstile abuse protection), an email delivery provider for notifications, and our payment processor, PayMeGate, for online payments. These providers process data only on our instructions and under their own security and privacy commitments.",
+      "We use Cloudflare for website hosting, database storage, security and Turnstile abuse protection; Google (Gmail) for our business mailbox and, when job applications are open, for receiving applications; Resend to send order and inquiry notification emails once email delivery is switched on; and PayMeGate, the payment processor that handled online payments while website checkout was available and holds records of those payments. Each provider handles data under its own terms and privacy policy, and we share only the data each one needs to provide its service.",
     ],
     [
       "Cookies",
@@ -69,13 +74,13 @@ export const policySections: Record<string, [string, string][]> = {
     ],
     [
       "Your rights",
-      "You may request access to, correction of, deletion of, or a copy of your personal information, object to or restrict certain processing, and withdraw consent at any time. Email support@codesboxs.com; we respond within 30 days. Residents of the EU/UK can find additional information in our GDPR Compliance statement.",
+      "You may request access to, correction of, deletion of, or a copy of your personal information, object to or restrict certain processing, and withdraw consent at any time. Email support@codesboxs.com; we respond within 30 days. Our service providers may process data outside your country, including in the United States. Residents of the EU/UK can find additional information, including about international transfers, in our GDPR Compliance statement.",
     ],
   ],
   "/gdpr-compliance": [
     [
       "Our commitment",
-      "CodesBoxs SMC Pvt Ltd processes the personal data of individuals in the European Economic Area and United Kingdom in line with the General Data Protection Regulation (GDPR) and UK GDPR. This statement supplements our Privacy Policy.",
+      "Where the General Data Protection Regulation (GDPR) or UK GDPR applies to our processing of personal data of individuals in the European Economic Area or United Kingdom, this statement explains how CodesBoxs SMC Pvt Ltd handles that data and how you can exercise your rights. It supplements our Privacy Policy.",
     ],
     [
       "Data controller",
@@ -91,7 +96,7 @@ export const policySections: Record<string, [string, string][]> = {
     ],
     [
       "International transfers",
-      "CodesBoxs is based in Pakistan and uses global service providers such as Cloudflare. Where personal data is transferred outside the EEA/UK, we rely on our providers’ Standard Contractual Clauses or other safeguards recognised under GDPR.",
+      "CodesBoxs is based in Pakistan, so personal data you send us is transferred outside the EEA/UK. It is processed by us in Pakistan and by the service providers named in our Privacy Policy (Cloudflare, Google, Resend and PayMeGate), which may process it in other countries, including the United States. We are reviewing the transfer safeguards each provider offers and will describe them here once confirmed. You can ask us at any time for information about how your data is transferred.",
     ],
     [
       "Data minimisation and retention",
@@ -99,7 +104,11 @@ export const policySections: Record<string, [string, string][]> = {
     ],
     [
       "Breach notification",
-      "If a personal-data breach is likely to put your rights at risk, we will notify the relevant supervisory authority within 72 hours and inform affected individuals without undue delay.",
+      "If a personal-data breach occurs, we will assess it promptly. Where the GDPR or UK GDPR requires it, we will notify the relevant supervisory authority within 72 hours of becoming aware of the breach and inform affected individuals without undue delay.",
+    ],
+    [
+      "EU and UK representative",
+      "CodesBoxs has not appointed a representative in the EU or UK under Article 27 of the GDPR or UK GDPR. Whether a representative is required for our activities is under review. In the meantime, EU and UK residents can contact us directly at support@codesboxs.com.",
     ],
     [
       "Complaints",
@@ -108,28 +117,32 @@ export const policySections: Record<string, [string, string][]> = {
   ],
   "/payment-policy": [
     [
+      "Online checkout status",
+      "Online checkout on codesboxs.com is temporarily unavailable while we complete verification with our payment providers. No payment can be made on this website at present. To order a package or start a project, contact support@codesboxs.com or send a project inquiry; we confirm the amount and payment arrangements with you in writing before any payment is taken.",
+    ],
+    [
       "Accepted payment methods",
-      "Packages and approved quotations can be paid online through our secure website checkout, provided by our payment processor PayMeGate. Depending on your location, available methods include debit and credit cards, digital wallets (such as Apple Pay, Google Pay, PayPal, Cash App, Venmo and Skrill), Interac and cryptocurrency. Approved quotations can also be paid by bank transfer against a CodesBoxs invoice.",
+      "While online checkout is unavailable, packages and approved quotations are paid by bank transfer against a CodesBoxs invoice, or by another method agreed with you in writing. We will update this policy before any online payment method is offered again.",
     ],
     [
       "Pricing and currency",
-      "Prices are displayed before you pay. The amount charged is shown on the checkout or invoice in the stated currency. Your card issuer may apply its own currency-conversion or foreign-transaction fees.",
+      "Prices are shown in US dollars before you order. Package prices are one-time prices; the package price is final and no tax is added. The amount due is stated on your invoice in the stated currency. Your bank may apply its own transfer, currency-conversion or foreign-transaction fees.",
     ],
     [
       "Payment schedule",
-      "Fixed-price packages are paid in full at checkout unless the package states a deposit. Custom projects are billed by milestone as set out in the accepted quotation; work on each milestone starts after the related payment is received.",
+      "Fixed-price packages are paid in full before work starts unless the package states a deposit. Custom projects are billed by milestone as set out in the accepted quotation; work on each milestone starts after the related payment is received.",
     ],
     [
       "Payment security",
-      "Payment details are entered directly on our payment processor’s secure hosted page. CodesBoxs never sees or stores your full card number or security code.",
+      "We never ask for card numbers, security codes or online-banking passwords by email, phone or contact form. Please check that invoices come from CodesBoxs and contact support@codesboxs.com if you are unsure about any payment request.",
     ],
     [
       "Receipts and invoices",
-      "A payment confirmation and invoice are sent to the email address provided at checkout. Keep this for your records and quote your order reference in any support request.",
+      "We send an invoice before payment and a payment confirmation once your payment is received, to the email address you gave us. Keep these for your records and quote your order or invoice reference in any support request.",
     ],
     [
       "Failed or duplicate payments",
-      "If a payment fails, no order is started. If you are charged twice for the same order, contact support@codesboxs.com and the duplicate amount will be refunded in full within 7–10 business days.",
+      "If a payment fails, no order is started. If you pay the same invoice twice, contact support@codesboxs.com and the duplicate amount will be refunded in full within 7–10 business days.",
     ],
   ],
   "/refund-policy": [
@@ -183,11 +196,11 @@ export const policySections: Record<string, [string, string][]> = {
     ],
     [
       "Chargeback handling",
-      "If a chargeback is raised, we will provide the payment processor and card issuer with the order record, accepted quotation, delivery evidence and customer communications. We respond to every dispute within the time limits set by the card network.",
+      "If a chargeback or payment dispute is raised, we will provide the bank, payment processor or card issuer concerned with the order record, accepted quotation, delivery evidence and customer communications. We respond to every dispute within the time limits that apply to it.",
     ],
     [
       "Fraudulent or unauthorised use",
-      "If your card was used without your permission, contact your card issuer and email us immediately. We will cancel any related order and cooperate fully with the investigation.",
+      "If your card or account was used without your permission, contact your bank or card issuer and email us immediately. We will cancel any related order and cooperate fully with the investigation.",
     ],
     [
       "After a dispute",

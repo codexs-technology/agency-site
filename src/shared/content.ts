@@ -978,7 +978,7 @@ export const faqs = [
   {
     category: "Privacy",
     q: "How is my inquiry information used?",
-    a: "Inquiry information is used to evaluate and respond to your request. The privacy page is an owner-review draft; contact us before sending highly sensitive information.",
+    a: "We use inquiry information to review and respond to your request, prepare a quotation and keep a record of our conversation. Our published Privacy Policy explains what we collect, which service providers we use, how long we keep it and how to exercise your rights. Please do not send passwords or card numbers through forms or email.",
   },
 ];
 export type ContentRecord = {
@@ -1176,3 +1176,20 @@ export const pages: Record<string, [string, string]> = {
     "How to raise a payment concern with CodesBoxs and how disputes are handled.",
   ],
 };
+
+/** Shown wherever a buyer would otherwise expect to pay online while checkout is off. */
+export const checkoutUnavailableNotice =
+  "Online checkout is temporarily unavailable. Send an invoice or quote request, or contact us, and we will confirm the amount and payment arrangements with you in writing. No payment is taken on this website.";
+
+const checkoutUnavailablePages: Record<string, [string, string]> = {
+  "/cart": ["Your selection", checkoutUnavailableNotice],
+  "/checkout": ["Request an invoice or quote", checkoutUnavailableNotice],
+};
+
+/** Page title and description, reflecting whether online checkout is available. */
+export function pageCopy(
+  path: string,
+  paymentsEnabled?: boolean,
+): [string, string] {
+  return (!paymentsEnabled && checkoutUnavailablePages[path]) || pages[path];
+}

@@ -1,3 +1,4 @@
+import { PUBLIC_CHECKOUT_SUSPENDED } from "./checkout-suspension";
 import { PAYMEGATE, payMeGateConfig } from "./paymegate";
 import type { Env } from "./types";
 
@@ -34,17 +35,22 @@ export interface PaymentProvider {
     idempotencyKey: string,
   ): Promise<{ refundId: string; status: "pending" | "succeeded" | "failed" }>;
 }
+/** Public message while online checkout is switched off. */
+export const CHECKOUT_DISABLED_REASON =
+  "Online checkout is temporarily unavailable. Contact us or send a project inquiry for package orders and payment arrangements. No payment is taken on this website.";
+
 /**
- * Public readiness. Disabled unless PAYMENTS_ENABLED is exactly "true" and every
- * PayMeGate setting validates. Never reveals which variable is missing.
+ * Public readiness. Disabled while PUBLIC_CHECKOUT_SUSPENDED is true, and otherwise
+ * unless PAYMENTS_ENABLED is exactly "true" and every PayMeGate setting validates.
+ * Never reveals which variable is missing.
  */
 export function paymentReadiness(env?: Partial<Env>) {
-  if (env?.PAYMENTS_ENABLED !== "true")
+  if (PUBLIC_CHECKOUT_SUSPENDED || env?.PAYMENTS_ENABLED !== "true")
     return {
       enabled: false as boolean,
       provider: null as string | null,
-      reason:
-        "No approved payment provider adapter or credentials configured. Checkout, receipts, refunds and reconciliation are unavailable.",
+      checkout: "disabled" as const,
+      reason: CHECKOUT_DISABLED_REASON,
     };
   const { config } = payMeGateConfig(env);
   if (!config)

@@ -28,7 +28,9 @@
       "vars": {
         "ENVIRONMENT": "production",
         "PUBLIC_SITE_URL": "https://codesboxs.com",
-        "PAYMENTS_ENABLED": "true",
+        // Public checkout OFF (owner decision 2026-12-04). Pages has its own dashboard
+        // value; src/worker/checkout-suspension.ts keeps both off regardless.
+        "PAYMENTS_ENABLED": "false",
         "TURNSTILE_SITE_KEY": "0x4AAAAAAFho-hJDmDIvxfwO",
         "PAYMEGATE_MODE": "live",
         "PAYMEGATE_API_BASE_URL": "https://api.codesboxs.com/v1",

@@ -365,7 +365,9 @@ export function GuestCatalog({ data }: { data?: SiteData }) {
                   ? `Recurring: ${p.billing_interval}`
                   : p.billing === "quote"
                     ? "Fees agreed in writing"
-                    : "One-time · paid in full at checkout"}
+                    : online
+                      ? "One-time · paid in full at checkout"
+                      : "One-time · price is final, no tax added · paid by invoice before work starts"}
               </p>
               <ul>
                 {(JSON.parse(p.features_json) as string[]).map((f) => (
@@ -1020,10 +1022,10 @@ function PaymentForm({
             : "You’ll choose a payment method and enter your payment details on our payment processor’s secure hosted page. CodesBoxs never sees or stores your card number or security code."}
         </p>
         <p className="checkout-secure">
-          Payments are processed by PayMeGate. Refunds and cancellations are
-          handled by CodesBoxs under our{" "}
-          <a href="/refund-policy">Refund Policy</a>, whatever notices the
-          payment page shows.
+          Payments are processed by our payment processor, PayMeGate.
+          Cancellations and refunds are handled by CodesBoxs as described in our{" "}
+          <a href="/cancellation-policy">Cancellation Policy</a> and{" "}
+          <a href="/refund-policy">Refund Policy</a>.
         </p>
         {!data.turnstileSiteKey && !data.localTestMode && (
           <p>

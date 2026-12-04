@@ -4,6 +4,7 @@ import { App } from "../web/App";
 import { Admin } from "../web/Admin";
 import {
   business,
+  pageCopy,
   pages,
   services,
   type ContentRecord,
@@ -266,7 +267,9 @@ app.get("*", async (c) => {
     service?.title ||
     post?.title ||
     project?.title ||
-    (path === "/admin" ? "Administrator" : pages[found ? path : "/404"][0]);
+    (path === "/admin"
+      ? "Administrator"
+      : pageCopy(found ? path : "/404", data.paymentsEnabled)[0]);
   const description =
     managedService?.summary ||
     service?.summary ||
@@ -274,7 +277,7 @@ app.get("*", async (c) => {
     project?.summary ||
     (path === "/admin"
       ? "Authorized administration only."
-      : pages[found ? path : "/404"][1]);
+      : pageCopy(found ? path : "/404", data.paymentsEnabled)[1]);
   const canonical = c.env.PUBLIC_SITE_URL.replace(/\/$/, "") + path;
   const privatePage =
     path.startsWith("/newsletter/") || path === "/careers/application-status";
